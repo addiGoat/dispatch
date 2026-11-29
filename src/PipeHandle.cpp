@@ -41,6 +41,10 @@ void PipeHandle::close_read_end() {
         return;
     }
     filedes[0] = -1;
+
+#ifdef DEBUG
+    std::cout << "Read end closed\n";
+#endif
 }
 
 void PipeHandle::close_write_end() {
@@ -54,4 +58,7 @@ void PipeHandle::close_write_end() {
     }
     filedes[1] = -1;
 
+#ifdef DEBUG
+    std::cout << "Write end closed\n";
+#endif
 }
