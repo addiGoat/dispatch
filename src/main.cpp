@@ -1,3 +1,4 @@
+#include <iostream>
 #include <unistd.h>
 #include <vector>
 #include <RofiPicker.hpp>
@@ -48,36 +49,46 @@ int main() {
     picker.PrintActions();
 
     if (!picker.InitializeProcess()) {
-        std::cout << "Couldn't initialize rofi\n";
+        std::cerr << "Couldn't initialize rofi\n";
+        return 1;
+    }
+
+    if (!picker.LaunchRofi()) {
+        std::cerr << "Couldn't launch rofi\n";
+        return 1;
+    }
+
+    if (!picker.PassActionList(action_list)) {
+        std::cerr << "Couldn't pass action list to rofi\n";
         return 1;
     }
 
     int action_index;
 
-    // Todo: handle intentional exits differently from broken executions
-    // for proper error reporting
-    if ((action_index = picker.RunPicker()) == -1) {
-        std::cout << "No action selected, exiting\n";
-        return 1;
-    }
-
-    Action chosen_action = GetActionByIndex(action_index, action_list);
-
-    std::vector<char*> args;
-    for (std::string& arg : chosen_action.arguments) {
-        args.push_back(arg.data());
-    }
-    args.push_back(nullptr);
-
-
-    pid_t pid;
-    posix_spawnp(
-        &pid,
-        chosen_action.executable.c_str(),
-        nullptr,
-        nullptr,
-        args.data(),
-        environ
-    );
+    // // Todo: handle intentional exits differently from broken executions
+    // // for proper error reporting
+    // if ((action_index = picker.RunPicker()) == -1) {
+    //     std::cout << "No action selected, exiting\n";
+    //     return 1;
+    // }
+    //
+    // Action chosen_action = GetActionByIndex(action_index, action_list);
+    //
+    // std::vector<char*> args;
+    // for (std::string& arg : chosen_action.arguments) {
+    //     args.push_back(arg.data());
+    // }
+    // args.push_back(nullptr);
+    //
+    //
+    // pid_t pid;
+    // posix_spawnp(
+    //     &pid,
+    //     chosen_action.executable.c_str(),
+    //     nullptr,
+    //     nullptr,
+    //     args.data(),
+    //     environ
+    // );
 
 }

@@ -63,6 +63,68 @@ bool RofiPicker::InitializeProcess() {
     return true;
 }
 
+// - Spawn Rofi using `posix_spawnp`.
+// - Handle launch failures.
+// - Close the appropriate unused pipe endpoints in the parent.
+// - Destroy spawn file actions once they are no longer needed.
+bool RofiPicker::LaunchRofi() {
+    if (posix_spawnp(
+        &pid,
+        rofi_exec,
+        &file_actions,
+        nullptr,
+        args,
+        environ
+    ) == -1) {
+        error("Rofi couldn't open");
+        return false;
+    }
+    
+    input_pipe.close_read_end();
+    output_pipe.close_write_end();
+
+    if (posix_spawn_file_actions_destroy(&file_actions) != 0) {
+        error("Non-Fatal: Failed to destroy file actions");
+    }
+
+    return true;
+}
+
+bool RofiPicker::PassActionList(const std::vector<Action>& action_list) {
+    for (const auto& action : action_list) {
+        std::string name = action.name + '\n';
+        const char *cname = name.c_str();
+        size_t total_bytes_written = 0;
+
+        while (total_bytes_written < name.size()) {
+
+            auto bytes_written = write(input_pipe.get_write_end(), cname + total_bytes_written, name.size() - total_bytes_written);
+
+            if (bytes_written == -1) {
+                if (errno == EINTR) {
+                    continue;
+                }
+
+                error("Failed to print action to rofi's input pipe");
+                return false;
+            }
+
+            if (bytes_written == 0) {
+                error("Zero bytes written to rofi's input pipe");
+                return false;
+            }
+
+            total_bytes_written += bytes_written; 
+        }
+    }
+    input_pipe.close_write_end();
+    return true;
+}
+
+
+// Rofi returns 0 if row has been selected by user
+// and 1 if user cancelled the selection. it doesn't
+// seem to have unique error codes
 int RofiPicker::RunPicker() {
     if (posix_spawnp(
         &pid,
