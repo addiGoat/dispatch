@@ -1,3 +1,5 @@
+#pragma once
+
 class PipeHandle {
 public:
     PipeHandle();
