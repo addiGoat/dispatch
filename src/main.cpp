@@ -44,11 +44,13 @@ int main() {
     auto action_list = GetExampleActions();
     FormatActions(&action_list);
 
-    RofiPicker picker(action_list);
+    RofiPicker picker;
 
     int action_index;
-    
-    picker.PrintActions();
-    picker.RunPicker(action_list, action_index);
+    if (!picker.RunPicker(action_list, action_index))
+        return 1;
+
+    std::cout << action_index << std::endl;
+    std::cout << action_list.at(action_index).name;
 }
 

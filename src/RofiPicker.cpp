@@ -11,19 +11,6 @@ namespace {
     }
 }
 
-
-RofiPicker::RofiPicker(const std::vector<Action>& actions) {
-    for (const auto& action : actions) {
-        action_names.push_back(action.name + "\n");
-    }
-};
-
-void RofiPicker::PrintActions() const {
-    for (const auto& action : action_names) {
-        std::cout << action;
-    }
-}
-
 bool RofiPicker::InitFileActions() {
     if (posix_spawn_file_actions_init(&file_actions) != 0) {
         error("file actions initialization failed");
@@ -148,7 +135,7 @@ bool RofiPicker::AwaitRofiResponse() {
     int rofi_status = WEXITSTATUS(status);
 
     if (rofi_status != 0) {
-        error("Rofi errored");
+        std::cout << "No choice made\n";
         return false;
     }
     
@@ -166,12 +153,12 @@ bool RofiPicker::AwaitRofiResponse() {
     return true;
 }
 
-bool RofiPicker::TryParseResponse() {
+int RofiPicker::TryParseResponse() {
     size_t length = strlen(response_buffer);
 
     if (length <= 0) {
         error("response length is 0");
-        return false;
+        return -1;
     }
 
     int result;
@@ -184,30 +171,35 @@ bool RofiPicker::TryParseResponse() {
 
     if (errcon == std::errc::invalid_argument) {
         std::cout << "This is not a number.\n";
-        return false;
+        return -1;
     }
 
     if (errcon == std::errc::result_out_of_range) {
         std::cout << "This number is larger than an int.\n";
-        return false;
+        return -1;
     }
 
-    action_index = result;
-    return true;
+    return result;
 }
 
 bool RofiPicker::RunPicker(const std::vector<Action>& action_list, int& action_index) {
     if (!InitializeProcess())
         return false;
 
-    if (!InitFileActions())
-        return false;
-
     if (!LaunchRofi())
         return false;
 
     for (const auto& action : action_list) {
-        PassAction(action.name);
+        if (!PassAction(action.name))
+            return false;
+    }
+    input_pipe.close_write_end();
+    if (!AwaitRofiResponse())
+        return false;
+
+    action_index = TryParseResponse();
+    if (action_index == -1) {
+        return false;
     }
 
     return true;
