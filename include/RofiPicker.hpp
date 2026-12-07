@@ -1,7 +1,6 @@
 #pragma once
 
 #include <iostream>
-#include <optional>
 #include <spawn.h>
 #include <vector>
 #include <string>
@@ -24,32 +23,30 @@ struct Action {
 
 class RofiPicker {
 public:
-    RofiPicker(const std::vector<Action>& actions);
+    RofiPicker() {};
 
     void PrintActions() const;
+
+    bool RunPicker(const std::vector<Action>& action_list, int& action_index);
+
+
+private:
+    PipeHandle input_pipe, output_pipe;
+    posix_spawn_file_actions_t file_actions;
+    pid_t pid = 0;
+
+    const static int buffer_size = 10;
+    char response_buffer[buffer_size];
+
     bool InitializeProcess();
     bool InitFileActions();
 
     bool LaunchRofi();
     bool PassAction(const std::string& action_name);
     bool AwaitRofiResponse();
-    bool TryParseResponse();
-
-    bool RunPicker(const std::vector<Action>& action_list, int& action_index);
-
-
-private:
-    std::vector<std::string> action_names;
-
-    PipeHandle input_pipe, output_pipe;
-    pid_t pid = 0;
-    posix_spawn_file_actions_t file_actions;
-
-    const static int buffer_size = 10;
-    char response_buffer[buffer_size];
-
-    int action_index = -1;
-
+    
+    // returns -1 on failure, otherwise returns index
+    int TryParseResponse();
 
     // Rofi Arguments
     static inline char rofi_exec[] = "rofi";
