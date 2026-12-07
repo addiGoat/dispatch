@@ -31,11 +31,11 @@ public:
     bool InitFileActions();
 
     bool LaunchRofi();
-    bool PassActionList(const std::vector<Action>& action_list);
+    bool PassAction(const std::string& action_name);
     bool AwaitRofiResponse();
     bool TryParseResponse();
 
-    // int RunPicker(const std::vector<Action>& action_list, int& action_index);
+    bool RunPicker(const std::vector<Action>& action_list, int& action_index);
 
 
 private:

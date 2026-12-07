@@ -11,6 +11,7 @@ namespace {
     }
 }
 
+
 RofiPicker::RofiPicker(const std::vector<Action>& actions) {
     for (const auto& action : actions) {
         action_names.push_back(action.name + "\n");
@@ -92,11 +93,14 @@ bool RofiPicker::LaunchRofi() {
     return true;
 }
 
-// Todo: rewrite to take a string view instead of an action list, 
-// putting the loop in RunPicker instead of here
-bool RofiPicker::PassActionList(const std::vector<Action>& action_list) {
-    for (const auto& action : action_list) {
-        std::string name = action.name + '\n';
+bool RofiPicker::PassAction(const std::string& action_name) {
+
+        if (action_name.empty()) {
+            error("passed action name was empty");
+            return false;
+        }
+
+        const std::string name = action_name + '\n';
         const char *cname = name.c_str();
         size_t total_bytes_written = 0;
 
@@ -114,6 +118,7 @@ bool RofiPicker::PassActionList(const std::vector<Action>& action_list) {
                 }
 
                 error("Failed to print action to rofi's input pipe");
+                std::cerr << "Action: " << action_name << std::endl;
                 return false;
             }
 
@@ -124,8 +129,6 @@ bool RofiPicker::PassActionList(const std::vector<Action>& action_list) {
 
             total_bytes_written += bytes_written; 
         }
-    }
-    input_pipe.close_write_end();
     return true;
 }
 
@@ -193,60 +196,20 @@ bool RofiPicker::TryParseResponse() {
     return true;
 }
 
+bool RofiPicker::RunPicker(const std::vector<Action>& action_list, int& action_index) {
+    if (!InitializeProcess())
+        return false;
 
-// Rofi returns 0 if row has been selected by user
-// and 1 if user cancelled the selection. it doesn't
-// seem to have unique error codes
-// int RofiPicker::RunPicker() {
-//     if (posix_spawnp(
-//         &pid,
-//         rofi_exec,
-//         &file_actions,
-//         nullptr,
-//         args,
-//         environ
-//     ) == -1) {
-//         error("Rofi couldn't open");
-//         return -1;
-//     }
-//
-//     // Cleanup now that rofi is launched
-//     input_pipe.close_read_end();
-//     output_pipe.close_write_end();
-//     posix_spawn_file_actions_destroy(&file_actions);
-//
-//     // Print the action list
-//     for (const auto& action : action_names) {
-//         write(input_pipe.get_write_end(), action.c_str(), action.size());
-//     }
-//     input_pipe.close_write_end();
-//
-//     // Check rofi's exit status
-//     int status;
-//     if (waitpid(pid, &status, 0) == -1) {
-//         error("waitpid failed");
-//         return -1;
-//     }
-//
-//     if (!WIFEXITED(status)) {
-//         error("Rofi did not exit normally");
-//         return -1;
-//     }
-//
-//     int rofi_status = WEXITSTATUS(status);
-//
-//     if (rofi_status != 0) {
-//         error("Rofi errored");
-//         return -1;
-//     }
-//
-//     // Read bytes from the output pipe if rofi didn't error
-//     read(output_pipe.get_read_end(), response_buffer, buffer_size);
-//
-//     if (response_buffer[0] == '\0') {
-//         error("returned rofi index is an empty string");
-//         return -1;
-//     }
-//
-//     return atoi(response_buffer);
-// }
+    if (!InitFileActions())
+        return false;
+
+    if (!LaunchRofi())
+        return false;
+
+    for (const auto& action : action_list) {
+        PassAction(action.name);
+    }
+
+    return true;
+}
+

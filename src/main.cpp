@@ -46,20 +46,9 @@ int main() {
 
     RofiPicker picker(action_list);
 
+    int action_index;
+    
     picker.PrintActions();
-
-    if (!picker.InitializeProcess()) {
-        std::cerr << "Couldn't initialize rofi\n";
-        return 1;
-    }
-
-    if (!picker.LaunchRofi()) {
-        std::cerr << "Couldn't launch rofi\n";
-        return 1;
-    }
-
-    if (!picker.PassActionList(action_list)) {
-        std::cerr << "Couldn't pass action list to rofi\n";
-        return 1;
-    }
+    picker.RunPicker(action_list, action_index);
 }
+
